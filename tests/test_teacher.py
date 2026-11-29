@@ -20,6 +20,10 @@ def model_response(text):
     ]}]}).encode(), "application/json"
 
 
+def turn_response(action, text, corrected=""):
+    return json.dumps({"action": action, "text": text, "corrected": corrected}, ensure_ascii=False)
+
+
 def evaluation(evidence):
     return {key: {"score": 3, "reason": "Du reagierst verständlich und passend.", "evidence": evidence}
             for key in RUBRIC}
@@ -47,7 +51,7 @@ class TeacherTest(unittest.TestCase):
                     "evaluation": evaluation(payload["messages"][1]["content"]),
                 }
                 with patch.object(teacher, "request_text", side_effect=[
-                    "¿Puedes darme un ejemplo?", json.dumps(result)
+                    turn_response("continue", "¿Puedes darme un ejemplo?"), json.dumps(result)
                 ]) as request:
                     teacher.reply(payload, messages, "test-luna", "")
                     expected = {**result, "evaluation": validate_evaluation(
@@ -94,15 +98,17 @@ class TeacherTest(unittest.TestCase):
                       patch.object(chatgpt, "models", return_value=[
                           {"slug": "test-sol"}, {"slug": "test-luna"}
                       ]), patch.object(chatgpt, "response", side_effect=[
-                          model_response(reply), model_response(json.dumps(data)), model_response(reply)
+                          model_response(turn_response("continue", reply)), model_response(json.dumps(data)),
+                          model_response(turn_response("continue", reply))
                       ]) as request):
                     with self.assertRaises(HTTPError) as foreign:
                         post("/api/turn", payload, "https://example.invalid")
                     self.assertEqual(foreign.exception.code, 403)
                     self.assertEqual(request.call_count, 0)
-                    self.assertEqual(post("/api/turn", payload)["reply"], reply)
+                    turn = post("/api/turn", payload)
+                    self.assertEqual(turn["reply"], reply)
                     self.assertEqual(request.call_args.args[1]["model"], "test-luna")
-                    payload["messages"].append({"role": "assistant", "content": reply})
+                    payload["messages"].append({"role": "assistant", "content": reply, "action": turn["action"]})
                     report = post("/api/finish", payload)
                     self.assertEqual(report["corrections"], data["corrections"][:1])
                     self.assertEqual(post("/api/finish", payload), report)

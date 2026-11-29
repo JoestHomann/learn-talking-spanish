@@ -142,11 +142,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/api/turn":
             journal = teacher.read_journal()
             goal = journal[0]["next_goal"] if journal else ""
-            selected = teacher.scenario(payload["scenario"])
-            # Original questions are deterministic and need no model selection/network call.
-            fixed = teacher.fixed_reply(selected, messages) if "reading" in selected else None
-            answer = fixed or teacher.reply(payload, messages, self.server.plan_model(), goal)
-            return {"reply": answer, "complete": teacher.complete(selected, messages)}
+            return teacher.reply(payload, messages, self.server.plan_model(), goal)
         report_id = teacher.session_id(payload.get("id"))
         with self.server.report_lock:
             for entry in teacher.read_journal():

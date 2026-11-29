@@ -51,12 +51,19 @@
             <option value="3">Texto 3 · Redes sociales</option>
             <option value="4">Texto 4 · Universidad e IA</option>
           </select>
+          <label for="reading-section">Teilbereich</label>
+          <select id="reading-section" disabled>
+            <option value="" selected disabled>Teilbereich wählen</option>
+            <option value="comprension" lang="es">Preguntas de comprensión</option>
+            <option value="opinion" lang="es">Preguntas personales y de opinión</option>
+            <option value="debate" lang="es">Preguntas de debate</option>
+          </select>
           <label for="reading-mode">Gesprächsmodus</label>
           <select id="reading-mode" disabled aria-describedby="reading-mode-hint">
             <option value="basico" selected>Basisteil</option>
             <option value="ampliado">Erweiterter Teil</option>
           </select>
-          <p class="hint" id="reading-mode-hint">Basisteil: nur die 28 Originalfragen. Erweiterter Teil: anschließend zusätzliche Fragen.</p>
+          <p class="hint" id="reading-mode-hint">Im erweiterten Teil kann Lucía eigene Fragen stellen.</p>
         </div>
         <div id="focus" class="focus" hidden>
           <h3>Dein Übungsziel</h3>

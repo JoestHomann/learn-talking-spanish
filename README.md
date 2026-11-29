@@ -25,10 +25,15 @@ Die Aufgaben sind eigens für den Trainer formuliert. Sie orientieren sich an de
 
 ## Lesetexte und Gesprächsmodi
 
-Unter **Texte & Gesprächsfragen** stehen die vollständig übernommenen Texte 3 (Redes sociales) und 4 (Universidad e inteligencia artificial) einschließlich jeweils 10 Verständnisfragen, 10 persönlichen Fragen und 8 Debattierfragen zur Auswahl. Der Lesetext und die Fragen lassen sich im Gespräch aufklappen.
+Lucía korrigiert im Gespräch klare Fehler bei Zeitformen und Konjugation sowie Fehler, die das Verständnis erschweren. Wiederhole die korrigierte Aussage auf Spanisch oder formuliere dieselbe Idee richtig in deinen eigenen Worten. Erst danach setzt Lucía das Gespräch fort. Einfache, verständliche Formulierungen auf B1-Niveau reichen aus.
 
-- **Basisteil** ist die Voreinstellung: Lucía stellt ausschließlich die 28 Originalfragen in ihrer ursprünglichen Reihenfolge. Der Ablauf wird im Programm festgelegt. Nach der letzten Antwort wird automatisch der Lernbericht erstellt. Über **Gespräch beenden** kannst du schon früher auswerten.
-- **Erweiterter Teil** muss für den gewählten Text ausdrücklich ausgewählt werden. Nach den 28 Originalfragen stellt Lucía neue, flexible Fragen zum Text und deinen Antworten. Du beendest das Gespräch selbst; insgesamt sind bis zu 40 Antworten möglich. Ein Moduswechsel beginnt ein neues Gespräch.
+Unter **Texte & Gesprächsfragen** wählst du **Texto 3** (Redes sociales) oder **Texto 4** (Universidad e inteligencia artificial). Jeder Text hat drei eigene Chats. Den Lesetext und die Fragen des gewählten Teilbereichs kannst du aufklappen. Beim Wechsel bleibt der Chat bis zum Neuladen der Seite erhalten.
+
+- **Preguntas de comprensión** umfasst zehn Textfragen. Lucía prüft, ob deine Antwort zur Frage und zum Text passt. Fehlt etwas Wesentliches, bekommst du einen Hinweis und versuchst dieselbe Frage erneut.
+- **Preguntas personales y de opinión** umfasst zehn Fragen zu deiner Erfahrung oder Meinung. Lucía prüft, ob du auf die Frage eingehst und deine Meinung begründest, wenn die Frage danach verlangt.
+- **Preguntas de debate** umfasst acht Themen. Lucía bringt eigene Argumente ein und wartet auf deine Reaktion, ehe sie zum nächsten Thema übergeht. Am Ende schlagt ihr eine gemeinsame Position vor und bestätigt sie. Wenn du einen Einwand hast, verhandelt ihr weiter.
+
+Im **Basisteil** gibt es die Originalfragen des gewählten Teilbereichs. Im ausdrücklich gewählten **Erweiterten Teil** kann Lucía in der Debatte zusätzliche Fragen stellen und nach den Verständnis- oder Meinungsfragen neue Anschlussfragen anbieten. Nach der letzten angenommenen Antwort im Basisteil oder einer bestätigten Einigung in der Debatte erstellt die App automatisch den Lernbericht. Über **Gespräch beenden** kannst du den bisherigen Stand jederzeit auswerten, sobald du eine Antwort gegeben hast.
 
 Jeder neue Lernbericht enthält zusätzlich die sechs Kriterien der bereitgestellten Bewertungsmatrix mit 0–4 Punkten: Comprensión del texto, Expresión oral, Argumentación, Vocabulario, Corrección gramatical und Interacción. Begründungen und wörtliche Belege begleiten die Punkte. Nicht bewertbare Kriterien erhalten keine Punktzahl und werden nicht in die erreichbare Summe eingerechnet; alle sechs ergeben maximal 24 Punkte. Ohne Lesetext bleibt Textverständnis unbewertet. Die Verständlichkeit wird nur anhand des Textes bzw. Transkripts eingeschätzt, nicht anhand von Aussprache oder Sprechfluss. Alte Lernberichte bleiben lesbar.
 

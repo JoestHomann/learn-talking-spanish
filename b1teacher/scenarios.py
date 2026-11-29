@@ -165,7 +165,7 @@ SCENARIOS.update(READING_SCENARIOS)
 
 
 def public_scenarios():
-    fields = ("label", "description", "opening", "area", "format", "points", "reading", "mode")
+    fields = ("label", "description", "opening", "area", "format", "points", "reading", "mode", "section", "group")
     return {
         key: {field: scenario[field] for field in fields if field in scenario}
         for key, scenario in SCENARIOS.items()

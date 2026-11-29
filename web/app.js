@@ -3,7 +3,8 @@ import { VoiceSession } from "./voice.mjs";
 const ui = Object.fromEntries(
   ["account", "connection", "focus", "goal", "scenario-title", "scenario-description",
     "exam-topic", "exam-task", "exam-format", "exam-points",
-    "reading-topic", "reading-mode", "reading-material", "reading-title", "reading-body", "reading-questions", "reading-progress",
+    "reading-topic", "reading-section", "reading-mode", "reading-material", "reading-title",
+    "reading-body", "reading-questions", "reading-progress",
     "finish", "messages", "record", "voice-label", "send-now", "think-time", "volume", "volume-value",
     "voice-preview", "voice-preview-text",
     "draft", "send", "composer-status", "restart",
@@ -11,6 +12,7 @@ const ui = Object.fromEntries(
     .map(id => [id, document.getElementById(id)])
 );
 const scenarioButtons = Array.from(document.querySelectorAll("[data-scenario]"));
+const readingChats = new Map();
 const state = {
   scenario: "alltag", messages: [], reports: [], scenarios: {},
   connected: false, audioReady: false, phase: "loading", finished: false, complete: false
@@ -53,8 +55,11 @@ function hint(message, error = false) {
 function readyHint() {
   if (!state.connected) return "Verbinde dein ChatGPT-Konto, um zu starten.";
   if (state.finished) return "Dein Lernbericht ist gespeichert.";
-  if (state.complete) return "Alle Originalfragen sind beantwortet. Erstelle deinen Lernbericht über Gespräch beenden.";
+  if (state.complete) return "Der Teilbereich ist abgeschlossen. Über Gespräch beenden kannst du den Lernbericht erneut anfordern.";
   if (state.messages.length >= maxMessages) return "Beende das Gespräch für deinen Lernbericht.";
+  const action = state.messages.at(-1)?.action;
+  if (action === "correct") return "Wiederhole die korrigierte Aussage. Danach geht das Gespräch weiter.";
+  if (action === "clarify") return "Formuliere deine Antwort noch einmal. Die aktuelle Frage bleibt offen.";
   if (!state.audioReady) return "Tippen ist möglich. Für Audio erst setup.ps1 ausführen.";
   if (!VoiceSession.supported) return "Für den Sprachmodus öffne die App in Chrome, Edge oder Firefox.";
   if (voice) return "Du bist dran. Lucía antwortet nach einer Sprechpause.";
@@ -92,6 +97,8 @@ function updateControls() {
   const topic = state.scenarios[state.scenario];
   ui["reading-topic"].disabled = !idle || !state.id;
   ui["reading-topic"].value = topic?.reading?.number || "";
+  ui["reading-section"].disabled = !idle || !state.id || !topic?.reading;
+  ui["reading-section"].value = topic?.section || "";
   ui["reading-mode"].disabled = !idle || !state.id || !topic?.reading;
   ui["reading-mode"].value = topic?.mode || "basico";
 }
@@ -195,7 +202,9 @@ function drawMessages(pendingText) {
   for (const message of messages) {
     const fromUser = message.role === "user";
     const row = element("li", "", "message " + message.role);
-    const meta = element("div", fromUser ? "Du" : "Lucía", "message-meta");
+    const label = message.action === "correct" ? "Lucía · Korrektur"
+      : message.action === "clarify" ? "Lucía · Noch einmal versuchen" : "Lucía";
+    const meta = element("div", fromUser ? "Du" : label, "message-meta");
     if (!fromUser && state.audioReady) {
       const play = element("button", "Anhören", "listen");
       play.type = "button";
@@ -211,43 +220,45 @@ function drawMessages(pendingText) {
   const topic = state.scenarios[state.scenario];
   ui["reading-progress"].hidden = !topic?.reading;
   if (topic?.reading) {
-    const answered = state.messages.filter(message => message.role === "user").length;
-    const count = topic.reading.questions.length;
-    ui["reading-progress"].textContent = answered < count
-      ? `${topic.mode === "basico" ? "Basisteil" : "Erweiterter Teil"} · Frage ${answered + 1} von ${count}`
-      : topic.mode === "basico" ? "Alle 28 Originalfragen beantwortet"
-      : `Erweiterter Teil · freie Anschlussfragen (${answered - count} beantwortet)`;
+    const advanced = state.messages.filter(message => message.action === "next").length;
+    const actions = state.messages.map(message => message.action);
+    let progress = `Frage ${advanced + 1} von ${topic.group.questions.length}`;
+    if (actions.includes("agree")) progress = "Einigung erreicht";
+    else if (actions.includes("finish")) progress = "Alle Originalfragen beantwortet";
+    else if (actions.includes("propose")) progress = "Einigung besprechen";
+    else if (actions.includes("extend")) progress = "Freie Anschlussfragen";
+    ui["reading-progress"].textContent = progress;
   }
 }
 
-function newConversation(key) {
+function newConversation(key, saved) {
   stopPlayback();
   closeVoice();
-  openingPlayed = false;
+  openingPlayed = saved?.openingPlayed || false;
   const topic = state.scenarios[key];
-  state.id = crypto.randomUUID();
+  state.id = saved?.id || crypto.randomUUID();
   state.scenario = key;
-  state.messages = [{ role: "assistant", content: topic.opening }];
-  state.finished = false;
-  state.complete = false;
+  state.messages = saved?.messages || [{ role: "assistant", content: topic.opening }];
+  state.finished = saved?.finished || false;
+  state.complete = saved?.complete || false;
   ui["scenario-title"].textContent = topic.label;
   ui["scenario-description"].textContent = topic.description;
   ui["exam-task"].hidden = !topic.points;
   ui["exam-format"].textContent = topic.format || "";
   ui["exam-points"].replaceChildren(...(topic.points || []).map(point => element("li", point)));
   ui["reading-material"].hidden = !topic.reading;
-  ui["reading-material"].open = Boolean(topic.reading);
+  ui["reading-material"].open = saved?.readingOpen ?? Boolean(topic.reading);
   ui["reading-title"].textContent = topic.reading?.title || "";
   ui["reading-body"].replaceChildren(...(topic.reading?.body.split(/\n\s*\n/) || [])
     .map(paragraph => element("p", paragraph)));
-  ui["reading-questions"].replaceChildren(...(topic.reading?.groups || []).map(group => {
+  ui["reading-questions"].replaceChildren(...(topic.group ? [topic.group] : []).map(group => {
     const block = element("section");
     const list = element("ol");
     list.append(...group.questions.map(question => element("li", question)));
     block.append(element("h4", group.label), list);
     return block;
   }));
-  ui.draft.value = "";
+  ui.draft.value = saved?.draft || "";
   drawMessages();
   updateControls();
   hint(readyHint());
@@ -280,6 +291,11 @@ function renderReport() {
     ui.report.append(block);
   };
   section("Gespräch", element("p", report.summary));
+  if (typeof report.agreement === "string") {
+    const agreement = element("p", report.agreement || "Ihr habt noch keine gemeinsame Position bestätigt.");
+    if (report.agreement) agreement.lang = "es";
+    section("Einigung", agreement);
+  }
   if (report.evaluation) {
     const table = element("table", "", "evaluation-table");
     const header = element("tr");
@@ -338,7 +354,9 @@ function drawJournal() {
   ui.history.replaceChildren(...state.reports.map(item => {
     const date = new Intl.DateTimeFormat("de-DE", { dateStyle: "medium", timeStyle: "short" })
       .format(new Date(item.created_at));
-    const label = state.scenarios[item.scenario]?.label || item.scenario;
+    const legacy = /^texto-([34])-(basico|ampliado)$/.exec(item.scenario);
+    const label = state.scenarios[item.scenario]?.label
+      || (legacy ? `Texto ${legacy[1]} · ${legacy[2] === "basico" ? "Basisteil" : "Erweitert"}` : item.scenario);
     const option = element("option", label + " · " + date);
     option.value = item.id;
     return option;
@@ -382,7 +400,7 @@ async function sendText(text, voiceTurn) {
     const result = await request("/api/turn", { scenario: state.scenario, messages });
     answer = result.reply;
     state.complete = Boolean(result.complete);
-    state.messages = [...messages, { role: "assistant", content: answer }];
+    state.messages = [...messages, { role: "assistant", content: answer, action: result.action }];
     ui.draft.value = "";
     drawMessages();
   } catch (error) {
@@ -540,23 +558,32 @@ async function toggleVoice() {
 
 function chooseScenario(key) {
   if (key === state.scenario || !state.scenarios[key]) return;
-  if (!state.finished && (state.messages.length > 1 || ui.draft.value.trim())
+  if (state.scenarios[state.scenario]?.reading) {
+    readingChats.set(state.scenario, {
+      id: state.id, messages: state.messages, finished: state.finished, complete: state.complete,
+      openingPlayed, draft: ui.draft.value, readingOpen: ui["reading-material"].open
+    });
+  } else if (!state.finished && (state.messages.length > 1 || ui.draft.value.trim())
       && !window.confirm("Das aktuelle Gespräch ohne Lernbericht verlassen?")) {
     updateControls();
     return;
   }
-  newConversation(key);
+  newConversation(key, readingChats.get(key));
 }
 
 scenarioButtons.forEach(button => button.addEventListener("click", () => chooseScenario(button.dataset.scenario)));
 ui["exam-topic"].addEventListener("change", () => chooseScenario(ui["exam-topic"].value));
 ui["reading-topic"].addEventListener("change", () => {
   // A new text always starts in basic mode; extension requires an explicit choice.
-  chooseScenario(`texto-${ui["reading-topic"].value}-basico`);
+  chooseScenario(`texto-${ui["reading-topic"].value}-comprension-basico`);
+});
+ui["reading-section"].addEventListener("change", () => {
+  const topic = state.scenarios[state.scenario];
+  if (topic?.reading) chooseScenario(`texto-${topic.reading.number}-${ui["reading-section"].value}-${topic.mode}`);
 });
 ui["reading-mode"].addEventListener("change", () => {
-  const number = state.scenarios[state.scenario]?.reading?.number;
-  if (number) chooseScenario(`texto-${number}-${ui["reading-mode"].value}`);
+  const topic = state.scenarios[state.scenario];
+  if (topic?.reading) chooseScenario(`texto-${topic.reading.number}-${topic.section}-${ui["reading-mode"].value}`);
 });
 ui.account.addEventListener("click", changeAccount);
 ui.record.addEventListener("click", toggleVoice);
