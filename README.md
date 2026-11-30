@@ -13,8 +13,8 @@ powershell -ExecutionPolicy Bypass -File .\setup.ps1
 Die Einrichtung lädt die Sprachmodelle für Whisper und Piper in den lokalen Projektordner. Wenn der Python-Launcher deine Installation nicht findet, übergib `-Python "C:\Pfad\zu\python.exe"`. Ist die Einrichtung abgeschlossen, öffne `start.cmd`. Die App öffnet sich auf `http://127.0.0.1:8765`. Das Konsolenfenster läuft, solange du die App nutzt.
 
 1. Klicke auf **Weiter mit ChatGPT** und erlaube dem B1 Teacher die Nutzung deines ChatGPT-Abos. Melde dich mit demselben Konto wie im Anki-Add-on an.
-2. Wähle **Alltag**, **Verhandlung** oder unter **Prüfungsthemen B1** eine Aufgabe. Klicke einmal auf **Sprachmodus starten**. Nach Lucías Begrüßung kannst du direkt antworten. Nach einer Sprechpause erscheint dein erkannter Beitrag im Verlauf und Lucía antwortet laut. Ihre Antwort schaltet das Mikrofon vorübergehend stumm. Danach hört der Trainer automatisch wieder zu.
-3. Im **Live-Transkript** siehst du schon beim Sprechen den vorläufig erkannten Text. Stell unter **Denkpause** ein, wie lange der Trainer auf deinen nächsten Satz warten soll. Wenn du fertig bist, kannst du mit **Direkt senden** sofort abschließen. Klickst du in das Transkript, hält die App den Text fest und wartet auf **Direkt senden**. Sie schickt dann deine korrigierte Fassung ab. Nach Lucías Antwort hört der Sprachmodus wieder zu. Unter **Lautstärke** regelst du Lucías Stimme.
+2. Wähle einen Gesprächsbereich und klicke auf **Sprachmodus starten**. Nach Lucías Begrüßung kannst du antworten. Nach einer Sprechpause zeigt dir der Trainer den erkannten Text zur Prüfung an. Falls die Spracherkennung Wörter verwechselt hat, kannst du den Text bearbeiten oder **Neu aufnehmen** wählen. Erst mit **Text bestätigen und senden** erhält Lucía deine Antwort. Nach ihrer Antwort hört der Trainer wieder zu.
+3. Unter **Denkpause** stellst du ein, wie lange der Trainer auf deinen nächsten Satz wartet. **Aufnahme prüfen** beendet die Aufnahme sofort. Wenn du freihändig üben möchtest, kannst du **Transkript vor dem Senden prüfen** abwählen. Unter **Lautstärke** regelst du Lucías Stimme.
 4. Klicke auf **Gespräch beenden**. Die Zusammenfassung, Korrekturen und das Übungsziel erscheinen auf Deutsch. Das Übungsziel fließt in das nächste Gespräch ein.
 
 ## Prüfungsthemen
@@ -25,7 +25,7 @@ Die Aufgaben sind eigens für den Trainer formuliert. Sie orientieren sich an de
 
 ## Lesetexte und Gesprächsmodi
 
-Lucía korrigiert im Gespräch klare Fehler bei Zeitformen und Konjugation sowie Fehler, die das Verständnis erschweren. Wiederhole die korrigierte Aussage auf Spanisch oder formuliere dieselbe Idee richtig in deinen eigenen Worten. Erst danach setzt Lucía das Gespräch fort. Einfache, verständliche Formulierungen auf B1-Niveau reichen aus.
+Lucía korrigiert auf B1-Niveau vor allem Fehler, die das Verständnis erschweren oder die Aussage deutlich verändern. Kleine Endungsfehler wie ein fehlendes oder zusätzliches r lässt sie bei klarem Sinn durchgehen. Bei einer wichtigen Korrektur kannst du die korrigierte Aussage wiederholen oder dieselbe Idee richtig in eigenen Worten ausdrücken.
 
 Unter **Texte & Gesprächsfragen** wählst du **Texto 3** (Redes sociales) oder **Texto 4** (Universidad e inteligencia artificial). Jeder Text hat drei eigene Chats. Den Lesetext und die Fragen des gewählten Teilbereichs kannst du aufklappen. Beim Wechsel bleibt der Chat bis zum Neuladen der Seite erhalten.
 

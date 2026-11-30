@@ -97,7 +97,8 @@
               <span class="mic" aria-hidden="true"></span>
               <span id="voice-label">Sprachmodus starten</span>
             </button>
-            <button id="send-now" class="button outline" type="button" hidden disabled>Direkt senden</button>
+            <button id="send-now" class="button outline" type="button" hidden disabled>Aufnahme prüfen</button>
+            <button id="record-again" class="button outline" type="button" hidden disabled>Neu aufnehmen</button>
             <label class="think-time" for="think-time">
               Denkpause
               <select id="think-time" disabled>
@@ -114,8 +115,12 @@
               <output id="volume-value" for="volume" aria-hidden="true">100 %</output>
             </div>
           </div>
+          <label class="transcript-setting">
+            <input id="review-transcript" type="checkbox" checked disabled>
+            Transkript vor dem Senden prüfen
+          </label>
           <div class="voice-preview" id="voice-preview" hidden>
-            <label class="voice-preview-label" for="voice-preview-text">Live-Transkript</label>
+            <label class="voice-preview-label" id="voice-preview-label" for="voice-preview-text">Live-Transkript</label>
             <textarea class="voice-preview-text" id="voice-preview-text" rows="3" maxlength="16000"
               placeholder="Erkenne deinen Beitrag …" lang="es" disabled></textarea>
           </div>

@@ -66,7 +66,9 @@ class LocalAudio:
             raise AudioError("Die Sprachmodelle fehlen. Führe zuerst setup.ps1 aus.")
         buffer = BytesIO()
         with self.speak_lock, wave.open(buffer, "wb") as output:
-            self.voice.synthesize_wav(text, output, syn_config=SynthesisConfig(length_scale=1.13))
+            voice = self.voice
+            config = SynthesisConfig(speaker_id=voice.config.speaker_id_map.get("F"), length_scale=1.13)
+            voice.synthesize_wav(text, output, syn_config=config)
         return buffer.getvalue()
 
 

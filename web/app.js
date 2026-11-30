@@ -5,8 +5,8 @@ const ui = Object.fromEntries(
     "exam-topic", "exam-task", "exam-format", "exam-points",
     "reading-topic", "reading-section", "reading-mode", "reading-material", "reading-title",
     "reading-body", "reading-questions", "reading-progress",
-    "finish", "messages", "record", "voice-label", "send-now", "think-time", "volume", "volume-value",
-    "voice-preview", "voice-preview-text",
+    "finish", "messages", "record", "voice-label", "send-now", "record-again", "think-time", "volume", "volume-value",
+    "review-transcript", "voice-preview", "voice-preview-label", "voice-preview-text",
     "draft", "send", "composer-status", "restart",
     "report-empty", "history-label", "history", "report"]
     .map(id => [id, document.getElementById(id)])
@@ -62,8 +62,10 @@ function readyHint() {
   if (action === "clarify") return "Formuliere deine Antwort noch einmal. Die aktuelle Frage bleibt offen.";
   if (!state.audioReady) return "Tippen ist möglich. Für Audio erst setup.ps1 ausführen.";
   if (!VoiceSession.supported) return "Für den Sprachmodus öffne die App in Chrome, Edge oder Firefox.";
-  if (voice) return "Du bist dran. Lucía antwortet nach einer Sprechpause.";
-  return "Starte den Sprachmodus für ein freihändiges Gespräch oder tippe deine Antwort.";
+  if (voice) return ui["review-transcript"].checked
+    ? "Du bist dran. Nach der Sprechpause kannst du das Transkript prüfen."
+    : "Du bist dran. Lucía antwortet nach einer Sprechpause.";
+  return "Starte den Sprachmodus oder tippe deine Antwort.";
 }
 
 function updateControls() {
@@ -83,6 +85,7 @@ function updateControls() {
   ui["voice-label"].textContent = voice ? "Sprachmodus pausieren" : "Sprachmodus starten";
   updateVoiceEditor();
   ui["think-time"].disabled = !idle;
+  ui["review-transcript"].disabled = !idle || !state.audioReady;
   ui.volume.disabled = !state.audioReady;
   ui.restart.hidden = !state.finished;
   scenarioButtons.forEach(button => {
@@ -109,9 +112,14 @@ function updateVoiceEditor() {
   const preview = ui["voice-preview-text"];
   const hasText = Boolean(preview.value.trim());
   ui["voice-preview"].hidden = !(capturing || editing || state.phase === "transcribe");
+  ui["voice-preview-label"].textContent = editing ? "Erkannten Text prüfen" : "Live-Transkript";
   preview.disabled = !(editing || (capturing && hasText));
   ui["send-now"].hidden = !voice;
   ui["send-now"].disabled = !voice || !(capturing || (editing && hasText));
+  ui["send-now"].textContent = editing ? "Text bestätigen und senden"
+    : ui["review-transcript"].checked ? "Aufnahme prüfen" : "Direkt senden";
+  ui["record-again"].hidden = !editing || !voice;
+  ui["record-again"].disabled = ui["record-again"].hidden;
 }
 
 function showVoicePreview(text) {
@@ -459,6 +467,13 @@ async function finishVoiceTurn(session, sendWhenReady, deviceLost = false) {
   hint("Dein Rechner erkennt den spanischen Text …");
   const { text, error } = await pending;
   if (voice === session && text && !error) {
+    if (ui["review-transcript"].checked) {
+      state.phase = "voice-edit";
+      showVoicePreview(text);
+      updateControls();
+      hint("Vergleiche das Transkript mit dem, was du gesagt hast. Korrigiere es oder nimm neu auf.");
+      return;
+    }
     await sendText(text, session);
     return;
   }
@@ -477,7 +492,14 @@ function editVoiceTurn() {
   state.phase = "voice-edit";
   voice.discardTurn();
   updateControls();
-  hint("Korrigiere den Text. Er wartet auf „Direkt senden“.");
+  hint("Vergleiche das Transkript mit dem, was du gesagt hast. Korrigiere es oder nimm neu auf.");
+}
+
+function recordAgain() {
+  if (!voice || state.phase !== "voice-edit") return;
+  showVoicePreview("");
+  state.phase = "idle";
+  resumeListening("Du kannst jetzt denselben Beitrag noch einmal sprechen.");
 }
 
 function sendVoiceTurn() {
@@ -588,6 +610,7 @@ ui["reading-mode"].addEventListener("change", () => {
 ui.account.addEventListener("click", changeAccount);
 ui.record.addEventListener("click", toggleVoice);
 ui["send-now"].addEventListener("click", sendVoiceTurn);
+ui["record-again"].addEventListener("click", recordAgain);
 ui["voice-preview-text"].addEventListener("focus", editVoiceTurn);
 ui["voice-preview-text"].addEventListener("input", updateVoiceEditor);
 ui["think-time"].addEventListener("change", () => {

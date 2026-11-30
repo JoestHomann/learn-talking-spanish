@@ -122,6 +122,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 .voice-preview-label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; font-weight: 650; }
 .voice-preview-text { display: block; width: 100%; max-height: 10em; overflow: auto; background: #fff; font-size: 14px; line-height: 1.5; }
 .voice-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 16px; margin-bottom: 12px; }
+.transcript-setting { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; color: var(--muted); font-size: 13px; }
+.transcript-setting input { accent-color: var(--green); }
 .think-time { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); }
 .think-time select { min-height: 34px; border: 1px solid var(--border); border-radius: 7px; padding: 4px 7px; color: var(--ink); background: #fff; }
 .volume-control { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; }
