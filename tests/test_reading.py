@@ -80,12 +80,32 @@ class ReadingTest(unittest.TestCase):
         with self.assertRaises(teacher.InputError):
             teacher.conversation(payload)
 
-    def test_debate_needs_an_exchange_and_an_accepted_proposal(self):
+    def test_debate_moves_on_after_at_most_two_answers(self):
+        for mode in ("basico", "ampliado"):
+            key = f"texto-3-debate-{mode}"
+            payload = chat(key)
+            questions = public_scenarios()[key]["group"]["questions"]
+            advanced, request = turn(payload, "Mejora mi vida porque puedo hablar con mi familia.", "next", "Buen ejemplo.")
+            self.assertTrue(advanced["reply"].endswith(questions[1]))
+            self.assertIn("80–90 %", request.call_args.args[1])
+            for question in questions[2:]:
+                feedback, _ = turn(payload, "Ayer voy.", "correct", "Usa el pasado.", "Ayer fui.")
+                self.assertEqual(feedback["action"], "correct")
+                advanced, request = turn(payload, "Ayer voy.", "correct", "Usa el pasado.", "Ayer fui.")
+                self.assertTrue(advanced["reply"].endswith(question))
+                request.assert_not_called()
+            turn(payload, "No sé.", "clarify", "Intenta explicar cómo ha cambiado la presión.")
+            closing, request = turn(payload, "No sé.", "continue", "Algo más.")
+            self.assertEqual(closing["action"], "closing")
+            self.assertFalse(closing["complete"])
+            self.assertEqual(request.call_args.args[3]["schema"]["properties"]["action"]["enum"], ["propose"])
+            proposed, _ = turn(payload, "Podemos hacer pausas.", "propose", "Podemos hacer pausas para reducir la presión.")
+            self.assertEqual(proposed["action"], "propose")
+            self.assertFalse(proposed["complete"])
+
+    def test_debate_requires_acceptance_of_the_current_proposal(self):
         key = "texto-3-debate-basico"
         payload = chat(key)
-        rejected = chat(key)
-        with self.assertRaises(teacher.chatgpt.AuthError):
-            turn(rejected, "Es útil.", "next", "De acuerdo.")
         questions = public_scenarios()[key]["group"]["questions"]
         for question in questions[1:]:
             exchange, _ = turn(payload, "A veces nos ayuda.", "continue",
@@ -93,11 +113,12 @@ class ReadingTest(unittest.TestCase):
             self.assertFalse(exchange["complete"])
             advanced, _ = turn(payload, "Estoy de acuerdo si la usamos demasiado.", "next", "Entiendo tu punto.")
             self.assertTrue(advanced["reply"].endswith(question))
-        turn(payload, "Los jóvenes tienen mucha presión.", "continue", "Creo que ahora también hay más opciones.")
         with self.assertRaises(teacher.chatgpt.AuthError):
             turn({**payload, "messages": payload["messages"].copy()}, "Sí.", "agree", "De acuerdo.")
-        proposed, _ = turn(payload, "Es verdad, pero a veces es difícil desconectar.", "propose",
+        turn(payload, "Los jóvenes tienen mucha presión.", "continue", "Creo que ahora también hay más opciones.")
+        proposed, request = turn(payload, "Es verdad, pero a veces es difícil desconectar.", "propose",
                            "Podemos usar la tecnología con límites razonables.")
+        self.assertEqual(request.call_args.args[3]["schema"]["properties"]["action"]["enum"], ["propose"])
         self.assertFalse(proposed["complete"])
         objection = "Estoy de acuerdo con una parte, pero prefiero limitar las notificaciones."
         proposal = "Podemos silenciar notificaciones durante el estudio."

@@ -233,7 +233,12 @@ function drawMessages(pendingText) {
     let progress = `Frage ${advanced + 1} von ${topic.group.questions.length}`;
     if (actions.includes("agree")) progress = "Einigung erreicht";
     else if (actions.includes("finish")) progress = "Alle Originalfragen beantwortet";
-    else if (actions.includes("propose")) progress = "Einigung besprechen";
+    else if (actions.includes("propose") || actions.includes("closing")) progress = "Einigung besprechen";
+    else if (topic.section === "debate") {
+      const lastQuestion = Math.max(0, actions.lastIndexOf("next"));
+      const replies = state.messages.slice(lastQuestion + 1).filter(message => message.role === "user").length;
+      progress += ` · Antwort ${Math.min(replies + 1, 2)} von maximal 2`;
+    }
     else if (actions.includes("extend")) progress = "Freie Anschlussfragen";
     ui["reading-progress"].textContent = progress;
   }

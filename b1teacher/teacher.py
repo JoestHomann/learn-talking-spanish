@@ -108,9 +108,13 @@ def reply(payload, messages, model, goal):
     dialogue = Dialogue.from_messages(selected, messages)
     if dialogue.complete:
         raise InputError("Dieses Gespräch ist abgeschlossen.")
+    transition = dialogue.debate_transition
+    if transition == "next":
+        text = "Gracias. Pasemos al siguiente tema.\n\n" + dialogue.questions[dialogue.index + 1]
+        return finish_turn(dialogue, "next", text)
 
     previous = messages[-2]
-    if previous.get("action") in RETRY_ACTIONS:
+    if not transition and previous.get("action") in RETRY_ACTIONS:
         attempt = retry_text(messages[-1]["content"])
         unchanged = attempt == retry_text(messages[-3]["content"])
         acknowledgment = attempt in {"sí", "si", "vale", "ok", "de acuerdo", "perdón", "entendido"}
@@ -166,10 +170,14 @@ def reply(payload, messages, model, goal):
             )
         if dialogue.debate:
             instructions += (
-                "\nDebate: usa continue para reaccionar a su argumento con tu propia posición, "
-                "un contraejemplo o un punto en común. Dale oportunidad de responder a tus razones. "
-                "Usa next solo después de intercambiar argumentos sobre esta pregunta. "
-                "Con propose formula en text una postura concreta que recoja aportes de ambos, "
+                "\nDebate: hay un máximo de dos respuestas del estudiante por pregunta original. "
+                "Si la primera respuesta cubre lo esencial (aproximadamente un 80–90 %), da el tema "
+                "por tratado. Una postura clara y una razón relevante suelen bastar. Acepta que falten "
+                "matices, ejemplos extra o detalles menores. Elige next, o propose si es la última pregunta. "
+                "No hagas otra pregunta ni pidas una repetición solo para lograr una respuesta perfecta. "
+                "Si falta algo esencial en la primera respuesta, usa continue para reaccionar con "
+                "un argumento concreto y dar una sola oportunidad de ampliar, o corrige un error importante. "
+                "Con propose formula en text una postura concreta que recoja aportes de ambos. "
                 "Escribe la propuesta como enunciado, sin preguntas ni petición de confirmación: "
                 "el programa añadirá la invitación. "
                 "Si el estudiante objeta, añade una condición nueva o dice que solo acepta una parte, "
@@ -178,6 +186,12 @@ def reply(payload, messages, model, goal):
                 "Usa agree solo si el último mensaje acepta claramente la propuesta vigente "
                 "en su conjunto y sin condiciones nuevas. "
             )
+            if transition == "propose":
+                instructions += (
+                    "Ya se alcanzó el límite de respuestas de la última pregunta. "
+                    "Pasa ahora a la propuesta de cierre aunque alguna respuesta haya quedado incompleta. "
+                    "Usa puntos del intercambio que sí se entendieron y deja lo pendiente para el informe."
+                )
             if dialogue.proposal:
                 instructions += "\nPropuesta vigente: " + json.dumps(dialogue.proposal, ensure_ascii=False)
         instructions += (
@@ -226,16 +240,22 @@ def reply(payload, messages, model, goal):
         },
     }
     transcript = [{"role": "user", "content": json.dumps(messages, ensure_ascii=False)}]
-    for _ in range(2):
-        result = request_text(model, instructions, transcript, output_format)
-        try:
-            return render_turn(dialogue, result)
-        except (ValueError, KeyError, TypeError, AttributeError):
-            instructions += (
-                "\nLa respuesta anterior no cumplió el formato. Responde otra vez a la misma "
-                "intervención con una acción permitida y el JSON solicitado. "
-                "Para una propuesta, escribe solo enunciados y deja al programa pedir confirmación."
-            )
+    try:
+        for _ in range(2):
+            result = request_text(model, instructions, transcript, output_format)
+            try:
+                return render_turn(dialogue, result)
+            except (ValueError, KeyError, TypeError, AttributeError):
+                instructions += (
+                    "\nLa respuesta anterior no cumplió el formato. Responde otra vez a la misma "
+                    "intervención con una acción permitida y el JSON solicitado. "
+                    "Para una propuesta, escribe solo enunciados y deja al programa pedir confirmación."
+                )
+    except chatgpt.AuthError:
+        if transition != "propose":
+            raise
+    if transition == "propose":
+        return finish_turn(dialogue, "closing", "Hemos terminado las preguntas. Propón una postura común para cerrar el debate.")
     raise chatgpt.AuthError("Lucías Antwort war unvollständig. Bitte versuche es erneut.")
 
 
@@ -266,6 +286,10 @@ def render_turn(dialogue, result):
         text += "\n\nHemos terminado esta parte. Ahora recibirás tu evaluación."
     elif action == "propose":
         text += "\n\n" + PROPOSAL_INVITATION
+    return finish_turn(dialogue, action, text)
+
+
+def finish_turn(dialogue, action, text):
     dialogue.apply(action, text)
     return {"reply": text, "action": action, "complete": dialogue.complete}
 
@@ -313,7 +337,13 @@ def report(payload, messages, model):
         if selected["section"] == "debate":
             instructions += (
                 "\nBei der Debatte ist eine Einigung nur dann erreicht, wenn der letzte Beitrag "
-                "von Lucía die Aktion agree trägt. Ein Vorschlag allein ist keine Einigung."
+                "von Lucía die Aktion agree trägt. Ein Vorschlag allein ist keine Einigung. "
+                "Der Trainer wechselt nach spätestens zwei Beiträgen pro Originalfrage und früher, "
+                "wenn die Antwort den Kern trifft. Ein Fragenwechsel ist kein Beleg für eine vollständige "
+                "Antwort. Wenn bei einer behandelten Frage ein wesentlicher Punkt offen blieb, "
+                "nenne die konkrete Frage oder das Thema und gib in next_goal oder practice einen "
+                "Vorschlag, wie der Lernende seine Antwort ergänzen kann. Kleine fehlende Details "
+                "bei einer ansonsten sinnvollen Antwort sind in Ordnung."
             )
     instructions += (
         "\nErgänze evaluation mit allen sechs Kriterien dieser Rubrik (Beschreibungen je 0 bis 4): "

@@ -31,7 +31,7 @@ Unter **Texte & Gesprächsfragen** wählst du **Texto 3** (Redes sociales) oder 
 
 - **Preguntas de comprensión** umfasst zehn Textfragen. Lucía prüft, ob deine Antwort zur Frage und zum Text passt. Fehlt etwas Wesentliches, bekommst du einen Hinweis und versuchst dieselbe Frage erneut.
 - **Preguntas personales y de opinión** umfasst zehn Fragen zu deiner Erfahrung oder Meinung. Lucía prüft, ob du auf die Frage eingehst und deine Meinung begründest, wenn die Frage danach verlangt.
-- **Preguntas de debate** umfasst acht Themen. Lucía bringt eigene Argumente ein und wartet auf deine Reaktion, ehe sie zum nächsten Thema übergeht. Am Ende schlagt ihr eine gemeinsame Position vor und bestätigt sie. Wenn du einen Einwand hast, verhandelt ihr weiter.
+- **Preguntas de debate** umfasst acht Fragen. Triffst du mit deiner ersten Antwort den Kern, geht Lucía direkt weiter. Sie kann einmal nachhaken oder dich um eine korrigierte Wiederholung bitten. Nach spätestens zwei Antworten geht es auch bei offenen Punkten weiter. Diese kannst du im Lernbericht nachlesen. Nach Frage 8 schlagt ihr eine gemeinsame Position vor und bestätigt sie. Bei einem Einwand verhandelt ihr weiter.
 
 Im **Basisteil** gibt es die Originalfragen des gewählten Teilbereichs. Im ausdrücklich gewählten **Erweiterten Teil** kann Lucía in der Debatte zusätzliche Fragen stellen und nach den Verständnis- oder Meinungsfragen neue Anschlussfragen anbieten. Nach der letzten angenommenen Antwort im Basisteil oder einer bestätigten Einigung in der Debatte erstellt die App automatisch den Lernbericht. Über **Gespräch beenden** kannst du den bisherigen Stand jederzeit auswerten, sobald du eine Antwort gegeben hast.
 
