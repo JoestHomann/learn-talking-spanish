@@ -99,9 +99,26 @@ class ReadingTest(unittest.TestCase):
         proposed, _ = turn(payload, "Es verdad, pero a veces es difícil desconectar.", "propose",
                            "Podemos usar la tecnología con límites razonables.")
         self.assertFalse(proposed["complete"])
-        revised, _ = turn(payload, "Prefiero limitar las notificaciones.", "propose",
-                          "Podemos silenciar notificaciones durante el estudio.")
+        objection = "Estoy de acuerdo con una parte, pero prefiero limitar las notificaciones."
+        proposal = "Podemos silenciar notificaciones durante el estudio."
+        revised, request = turn({**payload, "messages": payload["messages"].copy()}, objection, "propose",
+                                proposal + " ¿Te parece bien?")
+        self.assertEqual(revised["reply"], proposal + "\n\n" + teacher.PROPOSAL_INVITATION)
         self.assertFalse(revised["complete"])
+        request.assert_called_once()
+
+        payload["messages"].append({"role": "user", "content": objection})
+        with patch.object(teacher, "request_text", side_effect=[
+            '{"action": "propose",',
+            json.dumps({"action": "propose", "text": proposal, "corrected": ""}),
+        ]) as request:
+            revised = teacher.reply(payload, teacher.conversation(payload), "model", "")
+        self.assertEqual(request.call_count, 2)
+        self.assertEqual(request.call_args_list[0].args[2], request.call_args_list[1].args[2])
+        self.assertEqual(json.loads(request.call_args.args[2][0]["content"])[-1]["content"], objection)
+        self.assertEqual(revised["reply"], proposal + "\n\n" + teacher.PROPOSAL_INVITATION)
+        self.assertFalse(revised["complete"])
+        payload["messages"].append({"role": "assistant", "content": revised["reply"], "action": revised["action"]})
         turn(payload, "Sí, me parece bien si silenciamos las notificacione.", "correct",
              "Usa el plural completo.", "Me parece bien si silenciamos las notificaciones.")
         agreed, request = turn(payload, "Me parece bien si silenciamos las notificaciones.", "agree", "De acuerdo.")

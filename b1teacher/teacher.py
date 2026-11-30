@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 import json
 import os
+import re
 from threading import Lock
 from uuid import UUID, uuid4
 
@@ -159,10 +160,13 @@ def reply(payload, messages, model, goal):
                 "un contraejemplo o un punto en común. Dale oportunidad de responder a tus razones. "
                 "Usa next solo después de intercambiar argumentos sobre esta pregunta. "
                 "Con propose formula en text una postura concreta que recoja aportes de ambos, "
-                "sin afirmar que ya está acordada; el programa pedirá confirmación. "
-                "Si rechaza la propuesta o pone condiciones nuevas, negocia y formula otra con propose. "
-                "Usa agree solo si el último mensaje acepta claramente la propuesta vigente; "
-                "un aporte previo, una negativa o un cambio de tema no bastan. "
+                "Escribe la propuesta como enunciado, sin preguntas ni petición de confirmación: "
+                "el programa añadirá la invitación. "
+                "Si el estudiante objeta, añade una condición nueva o dice que solo acepta una parte, "
+                "responde a ese punto en el mismo turno. Incorpora su alternativa en una nueva "
+                "propuesta con propose cuando sea posible. "
+                "Usa agree solo si el último mensaje acepta claramente la propuesta vigente "
+                "en su conjunto y sin condiciones nuevas. "
             )
             if dialogue.proposal:
                 instructions += "\nPropuesta vigente: " + json.dumps(dialogue.proposal, ensure_ascii=False)
@@ -211,31 +215,49 @@ def reply(payload, messages, model, goal):
             "additionalProperties": False,
         },
     }
-    transcript = json.dumps(messages, ensure_ascii=False)
-    result = request_text(model, instructions, [{"role": "user", "content": transcript}], output_format)
-    try:
-        data = json.loads(result)
-        action = data["action"]
-        text = data["text"].strip()[:650]
-        corrected = data["corrected"].strip()[:550]
-        if action not in actions or not text or (action == "correct" and not corrected):
+    transcript = [{"role": "user", "content": json.dumps(messages, ensure_ascii=False)}]
+    for _ in range(2):
+        result = request_text(model, instructions, transcript, output_format)
+        try:
+            return render_turn(dialogue, result)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            instructions += (
+                "\nLa respuesta anterior no cumplió el formato. Responde otra vez a la misma "
+                "intervención con una acción permitida y el JSON solicitado. "
+                "Para una propuesta, escribe solo enunciados y deja al programa pedir confirmación."
+            )
+    raise chatgpt.AuthError("Lucías Antwort war unvollständig. Bitte versuche es erneut.")
+
+
+def render_turn(dialogue, result):
+    data = json.loads(result)
+    action = data["action"]
+    text = data["text"].strip()
+    corrected = data["corrected"].strip()[:550]
+    if action not in dialogue.allowed_actions() or (action == "correct" and not corrected):
+        raise ValueError()
+    if action == "propose":
+        # The app owns the invitation. Keep a complete proposal if Lucía also asked for consent.
+        text = re.sub(r"(?<=[.!…])\s*¿[^¿?]+\?\s*$", "", text)
+    if action == "agree":
+        text = "Hemos llegado a un acuerdo: " + dialogue.proposal
+    else:
+        if not text or (
+            (dialogue.scenario.get("mode") == "basico" or action in {"next", "finish", "propose", *RETRY_ACTIONS})
+            and any(mark in text for mark in "¿?")
+        ):
             raise ValueError()
-        if (selected.get("mode") == "basico" or action in {"next", "finish", "propose", "agree", *RETRY_ACTIONS}) and any(mark in text for mark in "¿?"):
-            raise ValueError()
-        if action == "correct":
-            text += f"\n\nRepite: «{corrected}»"
-        elif action == "next":
-            text += "\n\n" + dialogue.questions[dialogue.index + 1]
-        elif action == "finish":
-            text += "\n\nHemos terminado esta parte. Ahora recibirás tu evaluación."
-        elif action == "propose":
-            text += "\n\n" + PROPOSAL_INVITATION
-        elif action == "agree":
-            text = "Hemos llegado a un acuerdo: " + dialogue.proposal
-        dialogue.apply(action, text)
-        return {"reply": text, "action": action, "complete": dialogue.complete}
-    except (ValueError, KeyError, TypeError, AttributeError):
-        raise chatgpt.AuthError("Lucías Antwort war unvollständig. Bitte versuche es erneut.") from None
+        text = text[:650].rstrip()
+    if action == "correct":
+        text += f"\n\nRepite: «{corrected}»"
+    elif action == "next":
+        text += "\n\n" + dialogue.questions[dialogue.index + 1]
+    elif action == "finish":
+        text += "\n\nHemos terminado esta parte. Ahora recibirás tu evaluación."
+    elif action == "propose":
+        text += "\n\n" + PROPOSAL_INVITATION
+    dialogue.apply(action, text)
+    return {"reply": text, "action": action, "complete": dialogue.complete}
 
 
 def report(payload, messages, model):
